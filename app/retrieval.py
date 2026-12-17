@@ -33,6 +33,10 @@ class BM25Index:
     """标准 BM25（k1=1.5, b=0.75），语料为 chunk 文本。"""
 
     def __init__(self, texts: list[str], k1: float = 1.5, b: float = 0.75):
+        """对 chunk 文本建倒排统计：词频、文档长度与 IDF 一次算好。
+
+        k1 控制词频饱和速度，b 控制文档长度归一化强度，均为 BM25 常用值。
+        """
         self.k1, self.b = k1, b
         self.docs = [Counter(tokenize(t)) for t in texts]
         self.doc_len = np.array([sum(d.values()) for d in self.docs], dtype=float)
@@ -44,6 +48,7 @@ class BM25Index:
         self.idf = {t: math.log(1 + (n - c + 0.5) / (c + 0.5)) for t, c in df.items()}
 
     def scores(self, query: str) -> np.ndarray:
+        """返回与建索引 texts 等长、顺序一致的 BM25 分数数组。"""
         q_terms = tokenize(query)
         out = np.zeros(len(self.docs))
         for i, doc in enumerate(self.docs):
@@ -56,6 +61,7 @@ class BM25Index:
 
 
 def _ranks(scores: np.ndarray) -> np.ndarray:
+    """把分数转成名次（1=最高分），供 RRF 按名次而非原始分融合。"""
     order = np.argsort(-scores)
     ranks = np.empty(len(scores), dtype=float)
     ranks[order] = np.arange(1, len(scores) + 1)
@@ -65,7 +71,20 @@ def _ranks(scores: np.ndarray) -> np.ndarray:
 def hybrid_search(chunks: list[Chunk], vectors: np.ndarray, qvec: np.ndarray,
                   question: str, top_k: int = 4, candidate_k: int = 10,
                   rrf_k: int = 60) -> list[tuple[Chunk, float, dict]]:
-    """返回 [(chunk, 重排分, 明细)]，明细含 vector/bm25/coverage 原始分。"""
+    """混合检索：向量与 BM25 两路 RRF 融合，再加权覆盖率重排。
+
+    Args:
+        chunks / vectors: 库内全部 chunk 及对应归一化向量矩阵。
+        qvec: 问题向量（须与 vectors 同一 embedder、已归一化）。
+        question: 问题原文，BM25 与词覆盖率都基于它分词。
+        top_k: 最终返回条数；candidate_k: RRF 融合后进入重排的候选数。
+        rrf_k: RRF 平滑常数（常用 60），越大名次差异影响越小。
+
+    Returns:
+        [(chunk, 重排分, 明细)] 按重排分降序，明细含 vector/bm25/
+        coverage 原始分；重排分即 pipeline 拒答阈值的校准对象。
+        空库返回 []。
+    """
     if not chunks:
         return []
     vec_scores = vectors @ qvec

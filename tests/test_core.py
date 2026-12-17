@@ -1,5 +1,10 @@
-"""核心模块冒烟测试：python -m tests.test_core（无需 pytest）"""
+"""核心模块测试：python -m tests.test_core（无需 pytest；装了 pytest 也可直接跑）。
+
+覆盖：切分/重叠、向量化、混合检索、BM25 专有名词、pipeline 问答与拒答、
+空库拒答、向量库持久化往返。
+"""
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -38,7 +43,8 @@ def test_pipeline_and_refusal():
     print(f"pipeline ok: hit score={r['citations'][0]['score']}, refusal ok")
 
 
-def test_store_persistence(tmp="/tmp/rag_store_test.json"):
+def test_store_persistence():
+    tmp = "/tmp/rag_store_test.json"
     p = RagPipeline()
     p.ingest("测试文档内容，用于持久化验证。", "t.md")
     p.store.save(tmp)
@@ -60,6 +66,63 @@ def test_hybrid_retrieval():
     print("hybrid retrieval ok")
 
 
+def test_empty_kb_refusal():
+    """空库（未入库任何文档）提问应直接拒答，不抛异常、不编造引用。"""
+    p = RagPipeline()
+    assert p.store.count() == 0
+    r = p.ask("负荷预测用什么指标评价？")
+    assert r["refused"] and r["citations"] == [] and r["answer"], r
+    print("empty kb refusal ok")
+
+
+def test_chunk_overlap():
+    """相邻 chunk 应带上一块尾部的 overlap 上下文，避免边界句被截断。"""
+    text = "甲" * 200 + "\n\n" + "乙" * 200
+    chunks = split_text(text, "doc.md", chunk_size=300, overlap=50)
+    assert len(chunks) == 2, [len(c.text) for c in chunks]
+    # 第二块以第一块尾部 50 个「甲」开头，随后才是自己的「乙」正文
+    assert chunks[1].text.startswith("甲" * 50 + "乙"), chunks[1].text[:60]
+    # overlap=0 时不拼前缀
+    plain = split_text(text, "doc.md", chunk_size=300, overlap=0)
+    assert plain[1].text.startswith("乙")
+    print("chunk overlap ok")
+
+
+def test_bm25_proper_noun():
+    """BM25 对专有名词/缩写应精确命中含该词的 chunk，其余为 0 分。"""
+    docs = ["向量索引常用 HNSW 图结构加速近似最近邻搜索。",
+            "信用评分卡把 PDO 设为 20，表示 odds 翻倍对应的分数变化。",
+            "电力负荷预测用 MAPE 评价误差。"]
+    bm = BM25Index(docs)
+    s = bm.scores("HNSW 是什么索引结构？")
+    assert int(s.argmax()) == 0 and s[0] > 0 and s[1] == 0 and s[2] == 0, s
+    s2 = bm.scores("PDO 设为多少？")
+    assert int(s2.argmax()) == 1 and s2[1] > 0, s2
+    print("bm25 proper noun ok")
+
+
+def test_persistence_roundtrip():
+    """持久化往返：save→load 后 chunk 元数据、向量与检索结果都不变。"""
+    p = RagPipeline()
+    p.ingest("电力负荷预测用于电网调度，评价指标是 MAPE。", "a.md")
+    p.ingest("数据质量检查关注完整性和准确性。", "b.md")
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "store.json"
+        p.store.save(path)
+        loaded = VectorStore.load(path)
+    assert loaded.count() == p.store.count() == 2
+    assert [(c.text, c.source, c.chunk_id, c.ref) for c in loaded.chunks] == \
+           [(c.text, c.source, c.chunk_id, c.ref) for c in p.store.chunks]
+    assert loaded.vectors.shape == p.store.vectors.shape
+    assert np.allclose(loaded.vectors, p.store.vectors)
+    qv = p.embedder.embed(["负荷预测评价指标"])[0]
+    assert loaded.query(qv, 1)[0][0].ref == p.store.query(qv, 1)[0][0].ref == "a.md#0"
+    print("persistence roundtrip ok")
+
+
 if __name__ == "__main__":
-    test_chunking(); test_embeddings(); test_pipeline_and_refusal(); test_store_persistence(); test_hybrid_retrieval()
-    print("ALL TESTS PASSED")
+    test_chunking(); test_embeddings(); test_pipeline_and_refusal()
+    test_store_persistence(); test_hybrid_retrieval()
+    test_empty_kb_refusal(); test_chunk_overlap()
+    test_bm25_proper_noun(); test_persistence_roundtrip()
+    print("ALL TESTS PASSED (9 tests)")

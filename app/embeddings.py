@@ -12,6 +12,11 @@ import numpy as np
 
 
 def _ngrams(text: str, n_range=(2, 3)) -> list[str]:
+    """去空白、小写化后切字符 n-gram（默认二元+三元）。
+
+    字符级切分不需要中文分词器，对同义改写和错别字也相对鲁棒；
+    代价是语义粒度粗，只适合骨架/离线演示，见模块 docstring。
+    """
     text = re.sub(r"\s+", "", text.lower())
     grams = []
     for n in range(n_range[0], n_range[1] + 1):
@@ -23,14 +28,21 @@ class HashingTfidfEmbedder:
     """哈希分桶 + TF-IDF 加权，维度固定，支持增量 fit。"""
 
     def __init__(self, dim: int = 2048):
+        """dim 为哈希分桶维度；未 fit 前 idf 全 1，embed 仍可工作。"""
         self.dim = dim
         self.idf = np.ones(dim, dtype=np.float32)
         self._fitted = False
 
     def _bucket(self, gram: str) -> int:
+        """把 n-gram 确定性哈希到 [0, dim) 桶（同词跨进程结果一致）。"""
         return int(hashlib.md5(gram.encode()).hexdigest(), 16) % self.dim
 
     def fit(self, texts: list[str]) -> "HashingTfidfEmbedder":
+        """按语料统计每桶文档频率，更新 IDF（平滑公式 log((n+1)/(df+1))+1）。
+
+        IDF 变化会改变整个向量空间，调用方（pipeline.ingest）须在 fit 后
+        全量重嵌已有 chunk，否则新旧向量不可比。
+        """
         df = np.zeros(self.dim, dtype=np.float32)
         for t in texts:
             for b in {self._bucket(g) for g in _ngrams(t)}:
@@ -41,6 +53,10 @@ class HashingTfidfEmbedder:
         return self
 
     def embed(self, texts: list[str]) -> np.ndarray:
+        """把文本列表编码为 L2 归一化 TF-IDF 矩阵，形状 (len(texts), dim)。
+
+        归一化后余弦相似度退化为点积，store/retrieval 直接用矩阵乘法。
+        """
         vecs = np.zeros((len(texts), self.dim), dtype=np.float32)
         for i, t in enumerate(texts):
             counts = Counter(self._bucket(g) for g in _ngrams(t))

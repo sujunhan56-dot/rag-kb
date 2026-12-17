@@ -17,6 +17,7 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def build_pipeline() -> RagPipeline:
+    """把 data/ 下全部示例文档入库，构建评测用 pipeline。"""
     p = RagPipeline()
     for f in sorted(DATA_DIR.glob("*.md")):
         p.ingest(f.read_text(encoding="utf-8"), f.name)
@@ -24,6 +25,11 @@ def build_pipeline() -> RagPipeline:
 
 
 def run_eval(questions: list[dict], pipeline: RagPipeline | None = None) -> dict:
+    """跑一遍评测集，返回命中率/Top1/MRR/引用覆盖率/拒答正确率及分母明细。
+
+    应答题与拒答题分开计分母，避免拒答题稀释检索指标；pipeline 可注入
+    以便对不同检索配置（如纯向量基线）复用同一评测口径。
+    """
     p = pipeline or build_pipeline()
     answerable = [q for q in questions if not q.get("expect_refuse")]
     refusals = [q for q in questions if q.get("expect_refuse")]

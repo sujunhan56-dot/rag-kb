@@ -10,7 +10,10 @@ REFUSAL_THRESHOLD = 0.56  # 混合检索重排分阈值，50题评测校准（�
 
 
 class RagPipeline:
+    """入库与问答的编排层，三个组件均可注入替换（便于测试/换实现）。"""
+
     def __init__(self, embedder=None, store=None, llm=None):
+        """默认组装本地 TF-IDF + 内存向量库 + LLMClient（无 Key 时抽取式）。"""
         self.embedder = embedder or HashingTfidfEmbedder()
         self.store = store or VectorStore()
         self.llm = llm or LLMClient()
@@ -29,6 +32,16 @@ class RagPipeline:
         return len(chunks)
 
     def ask(self, question: str, top_k: int = 4) -> dict:
+        """回答一个问题。
+
+        流程：问题向量化 → 混合检索 → 最高重排分低于 REFUSAL_THRESHOLD
+        （或空库）直接拒答、不调用大模型 → 否则把命中片段交给 LLM 生成，
+        并附 citations（ref/source/chunk_id/score/snippet）溯源。
+
+        Returns:
+            {"answer": str, "citations": list[dict], "refused": bool}；
+            拒答时 citations 为空、refused 为 True。
+        """
         qvec = self.embedder.embed([question])[0]
         ranked = hybrid_search(self.store.chunks, self.store.vectors,
                                qvec, question, top_k) if self.store.count() else []

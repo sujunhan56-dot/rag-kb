@@ -5,6 +5,14 @@ import re
 
 @dataclass
 class Chunk:
+    """一个可检索的文本块。
+
+    Attributes:
+        text: 块正文（可能带上一块尾部的重叠上下文，见 split_text）。
+        source: 来源文档名，问答引用溯源时原样返回。
+        chunk_id: 文档内序号（从 0 起），与 source 拼成唯一引用 ref。
+        metadata: 预留的扩展元数据，持久化时一并保存。
+    """
     text: str
     source: str          # 文档名
     chunk_id: int        # 文档内序号
@@ -12,11 +20,27 @@ class Chunk:
 
     @property
     def ref(self) -> str:
+        """引用标识，如 ``sample_电力基础.md#0``，用于答案溯源定位。"""
         return f"{self.source}#{self.chunk_id}"
 
 
 def split_text(text: str, source: str, chunk_size: int = 300, overlap: int = 80) -> list[Chunk]:
-    """先按段落切，段落过长再按句子/窗口切；相邻块保留 overlap 字符重叠。"""
+    """把一篇文档切成 Chunk 列表。
+
+    策略：先按空行分段，短段落聚合到 chunk_size 以内；单个段落超过
+    chunk_size 时用步长 chunk_size-overlap 的滑动窗口硬切。最后给每个
+    非首块拼上上一块尾部 overlap 个字符，避免关键句恰好落在块边界被
+    截断、检索时两边都不完整。
+
+    Args:
+        text: 文档全文。
+        source: 文档名，写入每个 Chunk.source。
+        chunk_size: 单块目标最大字符数（拼重叠前缀后可略超）。
+        overlap: 相邻块重叠字符数，0 表示不重叠。
+
+    Returns:
+        按原文顺序排列的 Chunk 列表，chunk_id 从 0 递增；空文本返回 []。
+    """
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
     pieces: list[str] = []
     buf = ""

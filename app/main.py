@@ -27,12 +27,14 @@ class AskRequest(BaseModel):
 
 @app.get("/health")
 def health():
+    """健康检查：返回库内 chunk 数与大模型是否已启用。"""
     return {"status": "ok", "chunks": pipeline.store.count(),
             "llm_enabled": pipeline.llm.enabled}
 
 
 @app.post("/ingest")
 def ingest(req: IngestRequest):
+    """入库一篇文档（全文+来源名），返回新增与总 chunk 数。"""
     n = pipeline.ingest(req.text, req.source)
     return {"source": req.source, "chunks_added": n,
             "total_chunks": pipeline.store.count()}
@@ -51,6 +53,7 @@ def ingest_sample():
 
 @app.post("/ask")
 def ask(req: AskRequest):
+    """问答：空库返回 400；无相关内容时 refused=true 而非编造答案。"""
     if pipeline.store.count() == 0:
         raise HTTPException(400, "知识库为空，请先调用 /ingest 入库文档")
     return pipeline.ask(req.question, req.top_k)

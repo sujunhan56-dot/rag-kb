@@ -15,16 +15,25 @@ SYSTEM_PROMPT = (
 
 
 class LLMClient:
+    """OpenAI 兼容 chat 客户端；未配置 Key 时退化为抽取式回答。"""
+
     def __init__(self):
+        """从环境变量读 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL（均有默认值）。"""
         self.api_key = os.getenv("LLM_API_KEY", "")
         self.base_url = os.getenv("LLM_BASE_URL", "https://api.moonshot.cn/v1")
         self.model = os.getenv("LLM_MODEL", "kimi-k3.1-pro")
 
     @property
     def enabled(self) -> bool:
+        """是否已配置 API Key（决定走真实模型还是抽取式兜底）。"""
         return bool(self.api_key)
 
     def chat(self, question: str, contexts: list[str]) -> str:
+        """基于检索片段生成带 [n] 引用编号的回答。
+
+        contexts 按引用顺序编号喂给模型，system prompt 约束其只能依据
+        片段作答；无 Key 时返回抽取式拼接，保证离线链路可演示。
+        """
         if not self.enabled:
             return self._extractive(contexts)
         numbered = "\n\n".join(f"[{i + 1}] {c}" for i, c in enumerate(contexts))
