@@ -1,0 +1,10 @@
+services:
+  rag-kb:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # 可选：配置后启用真实大模型生成，不配则抽取式兜底
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-}"
+      LLM_MODEL: "${LLM_MODEL:-}"

@@ -1,0 +1,252 @@
+[
+  {
+    "question": "短期电力负荷预测一般预测多长时间？",
+    "expect_source": "sample_电力基础.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "负荷预测常用什么指标评价？",
+    "expect_source": "sample_电力基础.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "信息通信业务负责什么工作？",
+    "expect_source": "sample_电力基础.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "数据质量检查关注哪些方面？",
+    "expect_source": "sample_电力基础.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "异常值标记属于什么检查手段？",
+    "expect_source": "sample_电力基础.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "负荷预测会用到哪些输入因素？",
+    "expect_source": "sample_电力基础.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "电网信息通信支撑哪些系统运行？",
+    "expect_source": "sample_电力基础.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "数据质量检查结果清单应注明什么？",
+    "expect_source": "sample_电力基础.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "ETL 三个阶段分别是什么？",
+    "expect_source": "sample_数据工程.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "增量加载和全量加载有什么区别？",
+    "expect_source": "sample_数据工程.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "数据仓库 ODS 和 ADS 层分别做什么？",
+    "expect_source": "sample_数据工程.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "为什么要给数据仓库分层？",
+    "expect_source": "sample_数据工程.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "SQL 查询优化有哪些常见手段？",
+    "expect_source": "sample_数据工程.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "分区表为什么能减少扫描量？",
+    "expect_source": "sample_数据工程.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "数据质量监控覆盖哪四个维度？",
+    "expect_source": "sample_数据工程.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "执行计划能看到什么信息？",
+    "expect_source": "sample_数据工程.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "监督学习和无监督学习有什么区别？",
+    "expect_source": "sample_机器学习.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "什么是过拟合？",
+    "expect_source": "sample_机器学习.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "L1 和 L2 正则化有什么不同？",
+    "expect_source": "sample_机器学习.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "精确率和召回率分别关注什么？",
+    "expect_source": "sample_机器学习.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "AUC 为 0.5 意味着什么？",
+    "expect_source": "sample_机器学习.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "独热编码适合什么情况？",
+    "expect_source": "sample_机器学习.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "哪些模型对特征缩放比较敏感？",
+    "expect_source": "sample_机器学习.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "类别不平衡时为什么不能只看准确率？",
+    "expect_source": "sample_机器学习.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "RAG 的典型链路包括哪些步骤？",
+    "expect_source": "sample_大模型应用.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "RAG 为什么能降低编造概率？",
+    "expect_source": "sample_大模型应用.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "few-shot 是什么技巧？",
+    "expect_source": "sample_大模型应用.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "结构化输出为什么要求 JSON 格式？",
+    "expect_source": "sample_大模型应用.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "HNSW 和 IVF 索引有什么区别？",
+    "expect_source": "sample_大模型应用.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "向量数据库选型要权衡什么？",
+    "expect_source": "sample_大模型应用.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "检索侧评测常用什么指标？",
+    "expect_source": "sample_大模型应用.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "评测集为什么要包含知识库外问题？",
+    "expect_source": "sample_大模型应用.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "信用评分卡分数高低代表什么？",
+    "expect_source": "sample_信贷风控.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "评分卡为什么常用逻辑回归？",
+    "expect_source": "sample_信贷风控.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "PDO 表示什么？",
+    "expect_source": "sample_信贷风控.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "WOE 是怎么计算的？",
+    "expect_source": "sample_信贷风控.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "IV 在建模中用来做什么？",
+    "expect_source": "sample_信贷风控.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "KS 统计量反映什么？",
+    "expect_source": "sample_信贷风控.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "KS 和 AUC 有什么区别？",
+    "expect_source": "sample_信贷风控.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "PSI 用来监控什么？",
+    "expect_source": "sample_信贷风控.md",
+    "expect_refuse": false
+  },
+  {
+    "question": "今天南宁天气怎么样？",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "怎么做红烧肉？",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "股票明天涨还是跌？",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "附近哪家奶茶店好喝？",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "帮我写一首情诗",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "世界杯决赛谁赢了？",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "我家的猫为什么不吃饭？",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "去机场打车多少钱？",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "明天的彩票号码是什么？",
+    "expect_source": null,
+    "expect_refuse": true
+  },
+  {
+    "question": "这部电影的结局是什么？",
+    "expect_source": null,
+    "expect_refuse": true
+  }
+]
