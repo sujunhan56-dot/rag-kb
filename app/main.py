@@ -34,7 +34,10 @@ def health():
 
 @app.post("/ingest")
 def ingest(req: IngestRequest):
-    """入库一篇文档（全文+来源名），返回新增与总 chunk 数。"""
+    """入库一篇文档（全文+来源名），返回本次切出与总 chunk 数。
+
+    同名 source 再次入库会替换其旧 chunk（更新语义），不产生重复。
+    """
     n = pipeline.ingest(req.text, req.source)
     return {"source": req.source, "chunks_added": n,
             "total_chunks": pipeline.store.count()}
@@ -42,7 +45,7 @@ def ingest(req: IngestRequest):
 
 @app.post("/ingest/sample")
 def ingest_sample():
-    """把 data/ 下的示例文档全部入库，便于快速演示。"""
+    """把 data/ 下的示例文档全部入库，便于快速演示（重复调用幂等）。"""
     total = 0
     for f in sorted(DATA_DIR.glob("*.md")):
         total += pipeline.ingest(f.read_text(encoding="utf-8"), f.name)

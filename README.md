@@ -44,12 +44,14 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 # 3) 把 data/ 下 5 篇示例文档入库
 curl -X POST localhost:8000/ingest/sample
 
-# 4) 提问（也可入库自己的文档：POST /ingest，body 为 {"text": "...", "source": "文档名"}）
+# 4) 提问（也可入库自己的文档：POST /ingest，body 为 {"text": "...", "source": "文档名"}；
+#    同名 source 再次入库会替换旧 chunk，重复调用不产生重复）
 curl -X POST localhost:8000/ask -H 'Content-Type: application/json' \
   -d '{"question":"负荷预测用什么指标评价？","top_k":2}'
 
 # 5) 跑测试与评测（无需启动服务）
-.venv/bin/python -m tests.test_core   # 9 个测试，无需 pytest；装了 pytest 也可 python -m pytest tests/
+.venv/bin/python -m tests.test_core   # 共 14 个测试，无需 pytest；装了 pytest 也可 python -m pytest tests/
+.venv/bin/python -m tests.test_reingest
 .venv/bin/python -m app.eval          # 50 题评测集
 ```
 
@@ -103,9 +105,11 @@ $ curl -s -X POST localhost:8000/ask -H 'Content-Type: application/json' \
 
 ## 测试与评测
 
-测试共 9 个（`tests/test_core.py`）：切分、chunk 重叠、向量化、
-pipeline 问答与拒答、空库拒答、混合检索、BM25 专有名词命中、
-向量库持久化与持久化往返（元数据/向量/检索结果不变）。
+测试共 14 个（`tests/test_core.py` 9 个 + `tests/test_reingest.py` 5 个）：
+切分、chunk 重叠、向量化、pipeline 问答与拒答、空库拒答、混合检索、
+BM25 专有名词命中、向量库持久化与持久化往返（元数据/向量/检索结果
+不变），以及同名文档重复入库幂等、更新替换旧 chunk、其他文档不受
+影响、空文本不误删、`/ingest/sample` 连调两次总数不变。
 
 评测集 `data/eval_questions.json` 共 50 题：40 题应答（5 篇文档各 8 题，
 标注期望来源）+ 10 题知识库外拒答题。实测结果（本地 TF-IDF + BM25
@@ -126,6 +130,6 @@ pipeline 问答与拒答、空库拒答、混合检索、BM25 专有名词命中
 ## 待办
 
 - [ ] 接入大模型 embedding API（`embed_api`），与本地 TF-IDF 做命中率对比
-- [ ] 向量存储替换 chromadb，支持增量入库与元数据过滤
+- [ ] 向量存储替换 chromadb，支持元数据过滤与按文档删除（同名替换入库已实现）
 - [ ] 文档解析扩展：PDF / Word / 网页抓取入库
 - [ ] 扩充语料与评测集规模，加入改写/多跳类问题

@@ -20,13 +20,22 @@ class RagPipeline:
         self._corpus: list[str] = []  # 保留原文块以便重建 IDF
 
     def ingest(self, text: str, source: str) -> int:
-        """入库一篇文档，返回新增 chunk 数。"""
+        """入库一篇文档，返回该文档本次切出的 chunk 数。
+
+        同名 source 再次入库视为更新：旧 chunk 先移除再放入新切分结果，
+        重复调用（如连点两次 /ingest/sample）不会产生重复 chunk 与重复
+        引用 ref；其他 source 的 chunk 不受影响。空文本切不出 chunk 时
+        直接返回 0 且不改动库内已有内容，避免误传空文档删掉旧版。
+        """
         chunks = split_text(text, source)
-        self._corpus += [c.text for c in chunks]
+        if not chunks:
+            return 0
+        kept = [c for c in self.store.chunks if c.source != source]
+        all_chunks = kept + chunks
+        self._corpus = [c.text for c in all_chunks]
         self.embedder.fit(self._corpus)
         # IDF 变化后全量重嵌，保证向量空间一致（骨架规模可接受）
-        all_chunks = self.store.chunks + chunks
-        vectors = self.embedder.embed([c.text for c in all_chunks])
+        vectors = self.embedder.embed(self._corpus)
         self.store = VectorStore()
         self.store.add(all_chunks, vectors)
         return len(chunks)
